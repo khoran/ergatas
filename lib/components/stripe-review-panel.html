@@ -1,0 +1,85 @@
+<div>
+<div class="card my-3 stripe-review">
+    <div class="card-body">
+        <h5 class="card-title">Stripe verification</h5>
+        <div data-bind="if: loading()" class="text-muted">
+            <i class="fas fa-spinner fa-spin"></i> Loading Stripe account&hellip;
+        </div>
+        <div data-bind="if: error()" class="text-danger">
+            Could not load Stripe details: <span data-bind="text: error"></span>
+        </div>
+        <div data-bind="if: review() && !review().connected" class="text-muted">
+            No Stripe account connected yet.
+        </div>
+        <div data-bind="if: review() && review().connected">
+            <div data-bind="with: review">
+                <p class="mb-2">
+                    <a target="_blank" rel="noopener" data-bind="attr:{href: dashboard_url}">
+                        <span data-bind="text: stripe_account"></span> <i class="fas fa-external-link-alt"></i></a>
+                    &middot; <span data-bind="text: type"></span> account
+                    &middot; <span data-bind="text: country"></span>
+                    &middot; created <span data-bind="text: createdText"></span>
+                    <br/>
+                    <span class="text-danger mr-3" data-bind="visible: failCount > 0">
+                        <i class="fas fa-times-circle"></i> <span data-bind="text: failCount"></span> failed</span>
+                    <span class="text-warning mr-3" data-bind="visible: warnCount > 0">
+                        <i class="fas fa-exclamation-triangle"></i> <span data-bind="text: warnCount"></span> to review</span>
+                    <span class="text-success" data-bind="visible: failCount === 0 && warnCount === 0">
+                        <i class="fas fa-check-circle"></i> all checks passed</span>
+                </p>
+
+                <table class="table table-sm mb-3">
+                    <tbody data-bind="foreach: checks">
+                        <tr>
+                            <td class="text-nowrap" data-bind="css: css">
+                                <i data-bind="attr:{class: icon}"></i>
+                                <span data-bind="text: label"></span>
+                            </td>
+                            <td data-bind="text: detail"></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Stripe account details</h6>
+                        Business type: <span data-bind="text: business_type || '(none)'"></span><br/>
+                        Legal name: <span data-bind="text: company.name || '(none)'"></span><br/>
+                        Tax ID provided: <span data-bind="text: company.tax_id_provided ? 'yes' : 'no'"></span><br/>
+                        Address: <span data-bind="text: addressText"></span><br/>
+                        Phone: <span data-bind="text: company.phone"></span><br/>
+                        Login email: <span data-bind="text: email"></span><br/>
+                        Public name: <span data-bind="text: business_profile.name"></span><br/>
+                        Website: <span data-bind="text: business_profile.url"></span><br/>
+                        Support email: <span data-bind="text: business_profile.support_email"></span><br/>
+                        MCC: <span data-bind="text: business_profile.mcc"></span><br/>
+                        Statement descriptor: <span data-bind="text: statement_descriptor"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Payout bank account</h6>
+                        <div data-bind="if: bank_accounts.length === 0" class="text-warning">None on file.</div>
+                        <div data-bind="foreach: bank_accounts">
+                            <div class="mb-2">
+                                <span data-bind="text: bank_name"></span><br/>
+                                Routing <span data-bind="text: routing_number"></span>
+                                &middot; ending <span data-bind="text: last4"></span>
+                                &middot; <span data-bind="text: currency && currency.toUpperCase()"></span><br/>
+                                Holder: <span data-bind="text: account_holder_name || '(not shared by Stripe)'"></span>
+                                <span data-bind="visible: account_holder_type, text: '('+account_holder_type+')'"></span><br/>
+                                Status: <span data-bind="text: status"></span>
+                            </div>
+                        </div>
+                        <small class="text-muted">Compare the routing number and last 4 with a bank letter or voided
+                            check showing the organization as account holder.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <small class="text-muted d-block mt-2">
+            Stripe never shares the EIN. Look up the organization's EIN on ProPublica or IRS TEOS and confirm the legal
+            name matches. For anything not clean, confirm with an officer from the 990 or the org's website,
+            not a contact from the application.
+        </small>
+    </div>
+</div>
+</div>

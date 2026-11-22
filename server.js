@@ -563,6 +563,13 @@ createJsonEndpoint("/api/stripeAccountStatus",async (req,res)=>{
   await requireOrgAccess(req,req.body.organization_key,true);
   res.send(await stripeUtils.connectAccountStatus(req.body.organization_key));
 });
+// reviewer-only: facts and checks on whether a pending org's connected Stripe
+// account belongs to the organization's legal entity
+createJsonEndpoint("/api/stripeAccountReview",async (req,res)=>{
+  await utils.requireRole(req,"organization_review");
+  ensureFields(req.body,["organization_key"]);
+  res.send(await stripeUtils.stripeAccountReview(req.body.organization_key));
+});
 createJsonEndpoint("/api/mailgun",async (req,res)=>{
   console.local("mailgun request: ",req.body);
   if(utils.verifyMailgunRequest(req.body.signature)){
