@@ -1,7 +1,8 @@
 <div class="grant-disbursements">
     <h3>Disbursements</h3>
-    <p class="muted-font">Record monthly disbursements within the board-delegated scope. Amounts
-        over the delegated cap, or against a suspended/terminated decision, are rejected and
+    <p class="muted-font">Record disbursements within the board-delegated scope. A disbursement that
+        would take the calendar year's total over the delegated yearly limit, or one against a
+        suspended/terminated decision, is rejected and
         require a fresh board decision. Recording a disbursement here does not move money — it is
         an internal cap-tracking ledger. Salary reports draw their "sent for salary" figures from
         the organization's actual donations, not from this ledger.</p>
@@ -14,7 +15,9 @@
     <div data-bind="if: delegation()" class="alert alert-light border">
         <span data-bind="visible: delegation() && delegation().authorized" class="text-success">
             Delegated scope: <span data-bind="text: delegation() && delegation().scope"></span>
-            <!-- ko if: delegation() && delegation().monthly_cap --> (cap <span data-bind="text: delegation().monthly_cap"></span>/mo)<!-- /ko -->
+            <div data-bind="visible: yearlyLimitText, text: yearlyLimitText" class="text-body mt-1"></div>
+            <span data-bind="visible: delegation() && delegation().yearly_cap == null && delegation().monthly_cap">
+                (cap <span data-bind="text: delegation() && delegation().monthly_cap"></span> per disbursement)</span>
         </span>
         <span data-bind="visible: delegation() && !delegation().authorized" class="text-danger">No disbursement authority delegated.</span>
     </div>

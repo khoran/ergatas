@@ -66,7 +66,7 @@ const approval = await board.recordApproval(token, req, {
     data: {
         due_diligence: { summary: 'vetted' },
         conditions: ['Quarterly reports required'],
-        delegation: { authorized: true, scope: 'Staff may release up to $2,000/month within budget' },
+        delegation: { authorized: true, yearly_cap: 24000, other_limits: 'within the approved budget' },
         proposed_terms: { purpose: 'staff salaries', amount: 24000, schedule: '$2000/mo', term: '12mo' },
     },
 });

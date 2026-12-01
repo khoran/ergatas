@@ -169,10 +169,21 @@
     </div>
     <div class="form-check"><input type="checkbox" class="form-check-input" id="bd-deleg" data-bind="checked: delegationAuthorized"/>
         <label class="form-check-label" for="bd-deleg">Authorize delegated disbursement</label></div>
-    <div class="form-row" data-bind="visible: delegationAuthorized">
-        <div class="form-group col-md-8"><input class="form-control" data-bind="value: delegationScope, css: { error: fieldErrors.delegationScope }" placeholder="Delegation scope (e.g., up to $X/month within budget)"/>
-            <div class="text-danger small mt-1" data-bind="text: fieldErrors.delegationScope, visible: fieldErrors.delegationScope"></div></div>
-        <div class="form-group col-md-4"><input type="number" class="form-control" data-bind="value: delegationCap" placeholder="Monthly cap (enforced)"/></div>
+    <div data-bind="visible: delegationAuthorized">
+        <div class="form-row mt-2">
+            <div class="form-group col-md-4"><label class="required" for="bd-deleg-cap">Yearly limit (USD)</label>
+                <input type="number" min="0" step="1" class="form-control" id="bd-deleg-cap"
+                       data-bind="value: delegationYearlyCap, css: { error: fieldErrors.delegationYearlyCap }" placeholder="e.g., 24000"/>
+                <div class="text-danger small mt-1" data-bind="text: fieldErrors.delegationYearlyCap, visible: fieldErrors.delegationYearlyCap"></div></div>
+            <div class="form-group col-md-8"><label for="bd-deleg-other">Other limits (optional)</label>
+                <input class="form-control" id="bd-deleg-other" data-bind="value: delegationOtherLimits"
+                       placeholder="e.g., salaries for the four listed teachers; through June 2027"/></div>
+        </div>
+        <small class="form-text text-muted mt-0 mb-2">
+            Staff may disburse without a new board decision as long as the calendar year's total stays within
+            the limit; individual payments can be any size or frequency (monthly, quarterly, …).
+            <span data-bind="visible: delegationScopePreview">Recorded as: <em data-bind="text: delegationScopePreview"></em></span>
+        </small>
     </div>
 
     <!-- Outcome + submit -->

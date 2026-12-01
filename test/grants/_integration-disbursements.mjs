@@ -24,14 +24,24 @@ const votes = [
 const screen = await screening.recordScreening(token, req, {
     grantee_org: 'Bright Future Mission', results: [{ name: 'Bright Future Mission', result: 'clear' }] });
 
-console.log('1. approval delegating disbursement up to a monthly cap');
+console.log('1. approval delegating disbursement up to a yearly limit');
 const approval = await board.recordApproval(token, req, {
     review_type: 'new_grant', grantee_org: 'Bright Future Mission', outcome: 'approved',
     motion_text: 'Approve', votes, exempt_purpose_finding: finding, ofac_screening_id: screen.record_id,
     data: { due_diligence: { summary: 'ok' },
-            delegation: { authorized: true, scope: 'up to $2,000/month', monthly_cap: 2000 } },
+            delegation: { authorized: true, yearly_cap: 5000, other_limits: 'salaries only' } },
 });
-ok('approval recorded with delegation', approval.data.delegation.monthly_cap === 2000);
+ok('approval recorded with a yearly limit', approval.data.delegation.yearly_cap === 5000);
+ok('scope wording generated from the limit',
+    approval.data.delegation.scope === 'Up to $5,000 in total disbursements per calendar year; salaries only.');
+let noCap = false;
+try {
+    await board.recordApproval(token, req, {
+        review_type: 'new_grant', grantee_org: 'Bright Future Mission', outcome: 'approved',
+        motion_text: 'Approve', votes, exempt_purpose_finding: finding, ofac_screening_id: screen.record_id,
+        data: { due_diligence: { summary: 'ok' }, delegation: { authorized: true, other_limits: 'salaries only' } } });
+} catch (e) { noCap = /requires a yearly limit/.test(e.message); }
+ok('delegation without a yearly limit rejected', noCap);
 
 console.log('2. within-scope disbursement is recorded');
 const d1 = await disb.recordDisbursement(token, req, {
@@ -41,13 +51,21 @@ const d1 = await disb.recordDisbursement(token, req, {
 });
 ok('disbursement recorded', d1.status === 'recorded' && Number(d1.amount) === 2000);
 
-console.log('3. over-cap disbursement is rejected');
+console.log('3. the yearly limit applies to the calendar-year total, not each payment');
+const d2 = await disb.recordDisbursement(token, req, {
+    grantee_org: 'Bright Future Mission', board_approval_id: approval.record_id, amount: 2500 });
+ok('second payment within the year total recorded (4500 of 5000)', Number(d2.amount) === 2500);
 let over = false;
 try {
     await disb.recordDisbursement(token, req, {
-        grantee_org: 'Bright Future Mission', board_approval_id: approval.record_id, amount: 5000 });
-} catch (e) { over = /exceeds the delegated monthly cap/.test(e.message); }
-ok('over-cap rejected', over);
+        grantee_org: 'Bright Future Mission', board_approval_id: approval.record_id, amount: 1000 });
+} catch (e) { over = /over the delegated yearly limit of 5000 \(4500 already disbursed/.test(e.message); }
+ok('payment taking the year over the limit rejected', over);
+const lastYear = String(new Date().getUTCFullYear() - 1);
+const prev = await disb.recordDisbursement(token, req, {
+    grantee_org: 'Bright Future Mission', board_approval_id: approval.record_id, amount: 1000,
+    sent_date: lastYear + '-12-15' });
+ok('a payment sent in a different year counts toward that year', Number(prev.amount) === 1000);
 
 console.log('4. sentForPeriod sums disbursements with per-employee breakdown');
 const sum = await disb.sentForPeriod(token, 'Bright Future Mission', 'Q1 2026');
