@@ -28,8 +28,14 @@
         </div>
     </div>
 
+    <!-- Nothing published to accept yet -->
+    <div class="alert alert-info" data-bind="visible: noAgreement">
+        There is no grant agreement to accept yet. Once Ergatas publishes one, you can
+        review and accept it here.
+    </div>
+
     <!-- Not yet accepted (for the selected org + version): the clickwrap form -->
-    <div data-bind="ifnot: existingAcceptance">
+    <div data-bind="if: !existingAcceptance() && !noAgreement()">
     <!-- Screen 1: identify -->
     <div class="alert alert-warning" data-bind="visible: orgsLoaded() && nonProfits().length === 0">
         You are not a profile manager of any organization, so you cannot act for one here. Ask
@@ -38,20 +44,19 @@
     <div class="form-row">
         <div class="form-group col-md-6"><label class="required">Organization legal name</label>
             <select class="form-control" data-bind="options: nonProfits, optionsText: 'registered_name', optionsValue: 'registered_name', value: granteeOrg, optionsCaption: 'Select organization…'"></select></div>
-        <div class="form-group col-md-6"><label>Country</label><input class="form-control" data-bind="value: country"/></div>
+        <div class="form-group col-md-6"><label class="required">Country</label><input class="form-control" data-bind="value: country"/></div>
     </div>
     <div class="form-row">
-        <div class="form-group col-md-12"><label>Organization address</label>
+        <div class="form-group col-md-12"><label class="required">Organization address</label>
             <input class="form-control" data-bind="value: granteeAddress, valueUpdate: 'change'" placeholder="Street, city, country"/></div>
     </div>
     <div class="form-row">
-        <div class="form-group col-md-4"><label class="required">Signer full name</label><input class="form-control" data-bind="value: signerName"/></div>
-        <div class="form-group col-md-4"><label>Title / role</label><input class="form-control" data-bind="value: signerTitle"/></div>
-        <div class="form-group col-md-4"><label>Email</label><input type="email" class="form-control" data-bind="value: signerEmail"/></div>
+        <div class="form-group col-md-6"><label class="required">Your title / role</label><input class="form-control" data-bind="value: signerTitle"/></div>
+        <div class="form-group col-md-6"><label class="required">Your email</label><input type="email" class="form-control" data-bind="value: signerEmail"/></div>
     </div>
     <div class="form-check mb-3">
         <input type="checkbox" class="form-check-input" id="ga-auth" data-bind="checked: authorized"/>
-        <label class="form-check-label" for="ga-auth">I am authorized to enter into this agreement on behalf of the organization.</label>
+        <label class="form-check-label" for="ga-auth" data-bind="text: authorityText"></label>
     </div>
 
     <!-- Screen 2: present -->
@@ -70,7 +75,7 @@
         </div>
         <div class="form-check mb-2">
             <input type="checkbox" class="form-check-input" id="ga-esign" data-bind="checked: esignConsent"/>
-            <label class="form-check-label" for="ga-esign">I consent to receive and sign this agreement electronically and confirm I can access and retain a copy.</label>
+            <label class="form-check-label" for="ga-esign" data-bind="text: esignText"></label>
         </div>
 
         <!-- Screen 3: assent -->
@@ -78,9 +83,15 @@
             <input type="checkbox" class="form-check-input" id="ga-assent" data-bind="checked: assent"/>
             <label class="form-check-label" for="ga-assent" data-bind="text: assentText"></label>
         </div>
+        <!-- The one name field: it is the typed signature AND fills {{signer_name}}
+             in the agreement above (which re-renders when it changes). -->
         <div class="form-group">
-            <label>Type your full legal name to sign (optional)</label>
-            <input class="form-control" style="max-width:400px" data-bind="value: typedSignature"/>
+            <label class="required" for="ga-signature">Type your full legal name to sign</label>
+            <input class="form-control" id="ga-signature" style="max-width:400px" autocomplete="name" data-bind="value: signerName"/>
+        </div>
+        <div class="alert alert-warning" data-bind="visible: unresolvedTokens().length > 0">
+            The agreement can't be signed until these are filled in:
+            <strong data-bind="text: missingLabels().join(', ')"></strong>.
         </div>
         <button class="btn btn-ergatas-primary" data-bind="click: submit, disable: !canSubmit()">Agree &amp; submit</button>
     </div>
