@@ -20,6 +20,7 @@ import * as grantsDisbursements from './lib/server/grants/disbursements.js';
 import * as grantsGrantees from './lib/server/grants/grantees.js';
 import * as grantsPipeline from './lib/server/grants/pipeline.js';
 import * as grantsReportReminders from './lib/server/grants/report-reminders.js';
+import * as grantsEvidence from './lib/server/grants/evidence-reconcile.js';
 import { AppError } from './lib/server/app-error.js';
 import helmet from 'helmet';
 import cron from 'node-cron';
@@ -196,6 +197,19 @@ cron.schedule("0 0 1 * *", async () =>{
 });
 
 // daily: email organization owners as their annual grant salary report comes due
+// daily: check every grants record against the write-once evidence archive
+// (re-archives anything missing; emails the site admin on any mismatch or
+// deletion). Runs only where GRANTS_EVIDENCE_CONNECTION_STRING is configured.
+cron.schedule("0 4 * * *", async () =>{
+  try{
+    const r = await grantsEvidence.reconcileEvidence();
+    if(r.configured)
+      console.log("grants evidence check: "+r.checked+" checked, "+r.archivedLate.length+" archived late, "+r.problems.length+" problems");
+  }catch(error){
+    console.error("grants evidence check failed",error);
+  }
+});
+
 cron.schedule("0 14 * * *", async () =>{
   try{
     if(process.env.NODE_ENV !== "development"){

@@ -85,5 +85,9 @@ node test/grants/_integration-reports.mjs
 echo
 echo "### Phase 5 — disbursement + scope enforcement"
 node test/grants/_integration-disbursements.mjs
+echo
+echo "### Phase 6 — write-once evidence archive"
+# simulates database tampering as superuser, so it needs the DB credentials
+PGUSER="$PUSER" PGPASSWORD="$PPASS" node test/grants/_integration-evidence.mjs
 
 echo "ALL PHASES PASSED."
