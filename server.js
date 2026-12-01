@@ -21,6 +21,7 @@ import * as grantsGrantees from './lib/server/grants/grantees.js';
 import * as grantsPipeline from './lib/server/grants/pipeline.js';
 import * as grantsReportReminders from './lib/server/grants/report-reminders.js';
 import * as grantsEvidence from './lib/server/grants/evidence-reconcile.js';
+import * as grantsEvidenceExport from './lib/server/grants/evidence-export.js';
 import { AppError } from './lib/server/app-error.js';
 import helmet from 'helmet';
 import cron from 'node-cron';
@@ -1318,6 +1319,16 @@ createJsonEndpoint("/api/grants/governance/update", async (req, res) => {
 // board-approval form. Editable by anyone who can open Grant Compliance.
 // One status row per organization that has started the grant process, for the
 // Grant Compliance overview.
+// Evidence export: one .zip with a grantee's records, their verification against
+// their hashes and the write-once archive, signed-agreement PDFs, a summary and a
+// custodian certificate template (lib/server/grants/evidence-export.js).
+createEndpoint("/api/grants/evidence/export", "application/zip", async (req, res) => {
+  await utils.requireRole(req, "grant_staff");
+  ensureFields(req.body, ["grantee_org"]);
+  const r = await grantsEvidenceExport.exportEvidence(req.body.token, req.body.grantee_org);
+  res.setHeader("Content-Disposition", 'attachment; filename="' + r.filename.replace(/"/g, '') + '"');
+  res.send(r.zip);
+});
 createJsonEndpoint("/api/grants/pipeline", async (req, res) => {
   await utils.requireAnyRole(req, ["grant_staff", "board_member"]);
   res.send(await grantsPipeline.listPipeline());

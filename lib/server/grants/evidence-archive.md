@@ -26,6 +26,24 @@ proof that a record has not changed and its long-term copy.
 > Counsel should confirm the retention period and that this is covered by the
 > legal-obligation basis, and the grant agreement should say so.
 
+## Evidence export (for court, arbitration, audits)
+
+Grants staff use **Export evidence** on each organization's row of the Grants
+overview page (`POST /api/grants/evidence/export`, `evidence-export.js`). It
+downloads one `.zip` with every record for that organization (superseded ones
+too), each verified against its own hash and its archived copy:
+
+- `Evidence-Summary.pdf` — chronology with each record's verification result, and
+  a custodian certificate template (Fed. R. Evid. 902(11), (13), (14)) for counsel
+  to adapt and a records custodian to sign.
+- `manifest.json` — ids, links between records, hashes, verification, file names.
+- `records/` (as stored, plus the exact hashed text as `.canonical.txt`),
+  `archive/` (the archived copies), `agreements/`, `signed/` (signed-agreement PDFs).
+- `README.txt` and `SHA256SUMS` (`sha256sum -c SHA256SUMS`).
+
+Deleted records can't appear in an export (they are no longer in the database);
+the nightly check reports those, and their archived copies remain in the container.
+
 ## One-time setup (Azure CLI)
 
 Replace `RG`, `ACCOUNT` and the region. Use a **dedicated** storage account so no

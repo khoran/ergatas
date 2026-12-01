@@ -72,6 +72,11 @@
                     </td>
                     <td>
                         <button class="btn btn-sm btn-ergatas-primary text-nowrap" data-bind="text: next.label, click: $component.openNext"></button>
+                        <div class="mt-1" data-bind="visible: $component.isStaff">
+                            <button class="btn btn-sm btn-link p-0 text-nowrap" title="Download every record for this organization, verified, with a summary and custodian certificate template"
+                                    data-bind="click: $component.exportEvidence, disable: $component.exporting(),
+                                               text: $component.exporting() === grantee_org ? 'Exporting…' : 'Export evidence'"></button>
+                        </div>
                     </td>
                 </tr>
             </tbody>

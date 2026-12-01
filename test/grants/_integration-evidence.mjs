@@ -117,6 +117,26 @@ fake.blobs.delete(store.blobName('ofac_screening', s4.record_id, s4.timestamp_ut
 const r4 = await reconcile.reconcileEvidence(quiet);
 ok('missing copy archived late', r4.archivedLate.includes('ofac_screening ' + s4.record_id));
 
+console.log('5b. the evidence export verifies each record and flags the tampered ones');
+const ex = await import('../../lib/server/grants/evidence-export.js');
+const out = await ex.exportEvidence(token, 'Bright Future Mission');
+const byId = new Map(out.manifest.records.map(r => [r.record_id, r]));
+ok('export covers the organization\'s records', out.manifest.records.length >= 4 && byId.has(s1.record_id));
+ok('a clean record verifies against its hash and the archive',
+    byId.get(s1.record_id).verification.hash_matches_content === true && byId.get(s1.record_id).verification.archive === 'matches archive');
+ok('an edited record is flagged (hash mismatch and differs from archive)',
+    byId.get(s2.record_id).verification.hash_matches_content === false && byId.get(s2.record_id).verification.archive === 'DIFFERS FROM ARCHIVE');
+ok('an edit with a recomputed hash is flagged by the archive',
+    byId.get(dd.record_id).verification.hash_matches_content === true && byId.get(dd.record_id).verification.archive === 'DIFFERS FROM ARCHIVE');
+ok('the summary counts the problems', out.summary.verification_problems >= 2);
+ok('the zip holds the summary, manifest, checksums and record files',
+    out.zip.slice(0, 2).toString() === 'PK' && ['Evidence-Summary.pdf', 'manifest.json', 'SHA256SUMS', 'README.txt',
+        'records/ofac_screening/' + s1.record_id + '.canonical.txt', 'archive/ofac_screening/' + s1.record_id + '.json']
+        .every(n => out.zip.includes(Buffer.from(n))));
+let noOrg = false;
+try { await ex.exportEvidence(token, 'No Such Organization'); } catch (e) { noOrg = /no grants records/.test(e.message); }
+ok('an organization with no records is refused', noOrg);
+
 console.log('6. with no archive configured, records still save and nothing is checked');
 store.useContainerForTesting(null);
 const saved = process.env.GRANTS_EVIDENCE_CONNECTION_STRING;
