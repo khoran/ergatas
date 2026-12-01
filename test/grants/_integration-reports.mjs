@@ -8,6 +8,12 @@ const secret = new TextEncoder().encode(process.env.JWT_SECRET);
 const grantee = await new SignJWT({ sub: 'ext-grantee-2', email: 'g2@example.org', name: 'Grantee Two',
         roles: ['grantee'], role: 'ergatas_server' })
     .setProtectedHeader({ alg: 'HS256' }).setExpirationTime('5m').sign(secret);
+// a user manages a single organization, so the org with no acceptance gets its own grantee
+const grantee4 = await new SignJWT({ sub: 'ext-grantee-4', email: 'g4@example.org', name: 'Grantee Four',
+        roles: ['grantee'], role: 'ergatas_server' })
+    .setProtectedHeader({ alg: 'HS256' }).setExpirationTime('5m').sign(secret);
+// Reporting is annual (the period is a calendar year) and can't be a future year.
+const YEAR = String(new Date().getUTCFullYear() - 1);
 const req = { ip: '198.51.100.40', headers: { 'user-agent': 'reports-itest/1.0' } };
 
 let pass = 0;
@@ -18,10 +24,10 @@ console.log('1. a reconciled, certified report is recorded');
 // 'Bright Future Mission' (run order in run-integration.sh) — the report binds
 // to it server-side.
 const rec = await reports.recordSalaryReport(grantee, req, {
-    grantee_org: 'Bright Future Mission', country: 'KEN', reporting_period: 'Q1 2026',
+    grantee_org: 'Bright Future Mission', country: 'KEN', reporting_period: YEAR,
     lines: [
         { employee: 'Alice', role: 'Teacher', sent: 1000, applied: 1000 },
-        { employee: 'Bob', role: 'Nurse', sent: 800, applied: 600, explanation: 'started mid-quarter' },
+        { employee: 'Bob', role: 'Nurse', sent: 800, applied: 600, explanation: 'started mid-year' },
     ],
     charitable_use_confirmed: true, attestation_confirmed: true, typed_signature: 'Jane Director',
 });
@@ -35,8 +41,8 @@ ok('status submitted', rec.status === 'submitted');
 console.log('2. a report without an accepted agreement is rejected');
 let na = false;
 try {
-    await reports.recordSalaryReport(grantee, req, {
-        grantee_org: 'Org With No Acceptance', reporting_period: 'Q1',
+    await reports.recordSalaryReport(grantee4, req, {
+        grantee_org: 'Org With No Acceptance', reporting_period: YEAR,
         lines: [{ employee: 'A', sent: 100, applied: 100 }],
         charitable_use_confirmed: true, attestation_confirmed: true, typed_signature: 'X' });
 } catch (e) { na = /accepted grant agreement/.test(e.message); }
@@ -46,7 +52,7 @@ console.log('3. a variance without explanation is rejected');
 let r = false;
 try {
     await reports.recordSalaryReport(grantee, req, {
-        grantee_org: 'Bright Future Mission', reporting_period: 'Q1',
+        grantee_org: 'Bright Future Mission', reporting_period: YEAR,
         lines: [{ employee: 'A', sent: 100, applied: 90 }],
         charitable_use_confirmed: true, attestation_confirmed: true, typed_signature: 'X' });
 } catch (e) { r = /explanation/.test(e.message); }
@@ -56,7 +62,7 @@ console.log('4. missing certification is rejected');
 let c = false;
 try {
     await reports.recordSalaryReport(grantee, req, {
-        grantee_org: 'Bright Future Mission', reporting_period: 'Q1',
+        grantee_org: 'Bright Future Mission', reporting_period: YEAR,
         lines: [{ employee: 'A', sent: 100, applied: 100 }],
         charitable_use_confirmed: false, attestation_confirmed: true, typed_signature: 'X' });
 } catch (e) { c = /certification/.test(e.message); }
@@ -64,12 +70,25 @@ ok('missing certification rejected', c);
 
 console.log('5. correction supersedes the prior report');
 const fixed = await reports.reviseReport(grantee, req, rec.record_id, {
-    grantee_org: 'Bright Future Mission', reporting_period: 'Q1 2026',
+    grantee_org: 'Bright Future Mission', reporting_period: YEAR,
     lines: [{ employee: 'Alice', role: 'Teacher', sent: 1000, applied: 1000 },
             { employee: 'Bob', role: 'Nurse', sent: 800, applied: 800 }],
     charitable_use_confirmed: true, attestation_confirmed: true, typed_signature: 'Jane Director' });
 ok('correction links to prior', fixed.prior_record_id === rec.record_id);
 const prior = await reports.getReport(grantee, rec.record_id);
 ok('prior report superseded', prior.status === 'superseded');
+
+console.log('6. a non-annual or future period is rejected');
+const periodRejected = async period => {
+    try {
+        await reports.recordSalaryReport(grantee, req, {
+            grantee_org: 'Bright Future Mission', reporting_period: period,
+            lines: [{ employee: 'A', sent: 100, applied: 100 }],
+            charitable_use_confirmed: true, attestation_confirmed: true, typed_signature: 'X' });
+        return false;
+    } catch (e) { return /must be a year|future year/.test(e.message); }
+};
+ok('quarterly period rejected', await periodRejected('Q1 ' + YEAR));
+ok('future year rejected', await periodRejected(String(new Date().getUTCFullYear() + 1)));
 
 console.log(`\nALL ${pass} salary-report integration assertions passed.`);
