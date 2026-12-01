@@ -93,3 +93,17 @@ VALUES ('default', jsonb_build_object(
         'the aged, the homeless and the needy')
 ))
 ON CONFLICT (scope) DO NOTHING;
+
+-- Backfill: config rows created before 'grantor.exempt_purpose' was added to the
+-- seed never received it (the seed is ON CONFLICT DO NOTHING), which leaves the
+-- agreement's {{grantor_exempt_purpose}} token unfilled and blocks acceptance.
+-- Only fills a missing/blank value; never overwrites configured wording.
+UPDATE grants.governance_config
+SET config = jsonb_set(config, '{grantor,exempt_purpose}', to_jsonb(
+        'performing the functions of the Christian church — conducting Christian religious and ' ||
+        'missionary services; disseminating, teaching and preaching the Gospel and teachings of ' ||
+        'Jesus Christ; encouraging and aiding the growth, nurture and spread of the Christian ' ||
+        'religion; and rendering Christian service, both material and spiritual, to the sick, ' ||
+        'the aged, the homeless and the needy'::text), true)
+WHERE scope = 'default'
+  AND coalesce(btrim(config #>> '{grantor,exempt_purpose}'), '') = '';
