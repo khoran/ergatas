@@ -89,6 +89,7 @@ async function accept(org) {
         agreement_version_id: version.agreement_version_id,
         grantee_org_legal_name: org.name, grantee_country: org.country,
         grantee_address: '1 Sample Road, Sample City, ' + org.country,
+        grantee_notice_email: 'office@' + org.grantee + '.sample.example',
         signer_full_name: 'Sample Signer (' + org.country + ')', signer_title: 'Director',
         signer_email: org.grantee + '@sample.example',
         authorized_representation_confirmed: true, consent_to_electronic_records: true,
@@ -127,8 +128,13 @@ if (process.env.SEED_OFAC === 'sample') {
 // ---- agreement -----------------------------------------------------------------
 console.log('Agreement');
 const tpl = agreements.defaultTemplate();
+// Version terms fill tokens the template leaves to the publisher (the arbitration
+// seat) and, only as a fallback when the local governance config lacks it, the
+// Grantor's notices email (config values take priority). Clearly sample values.
 const version = await agreements.publishVersion(staff, req, {
-    version_label: 'v1.0 (sample) ' + isoDay(new Date()), body: tpl.body, terms: tpl.terms });
+    version_label: 'v1.0 (sample) ' + isoDay(new Date()), body: tpl.body,
+    terms: { ...tpl.terms, arbitration_seat: 'Sample City, California (sample)',
+             grantor_notice_email: 'notices@sample.example' } });
 console.log('  ✔ published ' + version.version_label + ' from the default template');
 
 // ---- grantees, one per stage ----------------------------------------------------

@@ -51,6 +51,12 @@
             <input class="form-control" data-bind="value: granteeAddress, valueUpdate: 'change'" placeholder="Street, city, country"/></div>
     </div>
     <div class="form-row">
+        <div class="form-group col-md-6"><label class="required" for="ga-notice-email">Organization notice email</label>
+            <input type="email" class="form-control" id="ga-notice-email" data-bind="value: granteeNoticeEmail" placeholder="e.g. office@your-organization.org"/>
+            <small class="form-text text-muted">Where formal notices about this agreement are sent. Use an address
+                the organization will keep, not a personal one.</small></div>
+    </div>
+    <div class="form-row">
         <div class="form-group col-md-6"><label class="required">Your title / role</label><input class="form-control" data-bind="value: signerTitle"/></div>
         <div class="form-group col-md-6"><label class="required">Your email</label><input type="email" class="form-control" data-bind="value: signerEmail"/></div>
     </div>

@@ -146,4 +146,32 @@ const otherEmail = await agreements.recordAcceptance(verifiedTok, req, await dis
     { ...base, signer_email: 'someone.else@bfm.example' }));
 ok('email_verified false when the signer email is not the verified account email', otherEmail.email_verified === false);
 
+console.log('7b. the signed agreement renders as a PDF (attached to the confirmation email)');
+const { agreementPdf, agreementPdfName } = await import('../../lib/server/grants/agreement-pdf.js');
+const pdfBuf = await agreementPdf(verified, { versionLabel: v3.version_label });
+const pages = (pdfBuf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+ok('PDF built (agreement + record-of-acceptance page)', pdfBuf.slice(0, 5).toString() === '%PDF-' && pages >= 2);
+ok('PDF file name from organization and version', /^Grant-Agreement-Bright-Future-Mission-v3\.0-/.test(agreementPdfName(verified, v3.version_label)));
+
+console.log('8. default template: every token is filled by config, version terms and the form');
+const tplBody = agreements.defaultTemplate().body;
+const tplTokens = [...new Set([...tplBody.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)].map(m => m[1]))].sort();
+ok('template tokens are the expected set', JSON.stringify(tplTokens) === JSON.stringify(['arbitration_seat', 'date_accepted',
+    'grantee_address', 'grantee_country', 'grantee_legal_name', 'grantee_notice_email', 'grantor_address',
+    'grantor_exempt_purpose', 'grantor_legal_name', 'grantor_notice_email', 'report_deadline', 'signer_name',
+    'signer_title', 'version_label']));
+const filled = { grantee_legal_name: 'X', grantee_country: 'KEN', grantee_address: 'A', grantee_notice_email: 'o@x.org',
+    grantor_legal_name: 'Ergatas', grantor_address: 'B', grantor_exempt_purpose: 'C', grantor_notice_email: 'g@e.org',
+    report_deadline: 'March 31', arbitration_seat: 'Orange County, California', signer_name: 'S', signer_title: 'T',
+    version_label: 'v2.0', date_accepted: '2026-12-01' };
+ok('fully filled default template has no unresolved tokens', agreements.unresolvedTokens(tplBody, filled).length === 0);
+const { arbitration_seat, grantor_notice_email, ...missing } = filled;
+ok('signing is blocked until the arbitration seat and Grantor notices email are set',
+    JSON.stringify(agreements.unresolvedTokens(tplBody, missing).sort()) === JSON.stringify(['arbitration_seat', 'grantor_notice_email']));
+ok('"Load template" pre-fills a blank arbitration_seat, which still blocks signing',
+    agreements.defaultTemplate().terms.arbitration_seat === '' &&
+    agreements.unresolvedTokens(tplBody, { ...filled, ...agreements.defaultTemplate().terms }).join() === 'arbitration_seat');
+ok('report due date comes from the governance config', /by \*\*March 31\*\* of the following year/.test(
+    agreements.renderAgreement(tplBody, filled)));
+
 console.log(`\nALL ${pass} agreement integration assertions passed.`);
